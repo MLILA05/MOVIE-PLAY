@@ -34,3 +34,10 @@ test('normalizes copied provider headers and retries documented Bearer authentic
  await providerCatalog('movie',1,'',fetcher);
  assert.equal(headers[0]['X-API-Key'],'mock-key');assert.equal(headers[1].Authorization,'Bearer mock-key');
 });
+
+test('uses expiring direct stream only on provider server failure, never on denied access',async()=>{
+ const requests=[];
+ const fetcher=async(url)=>{requests.push(url);if(url.includes('/embed/token'))return {ok:false,status:500};return {ok:true,status:200,json:async()=>({stream_url:'https://storage.example/movie.mp4?signature=example',expires_at:new Date(Date.now()+60000).toISOString()})};};
+ const source=await providerGrant('movie','123',null,null,fetcher);assert.equal(source.kind,'video');assert.ok(source.expiresAt>Date.now());assert.ok(requests.at(-1).endsWith('/stream/movie/123'));
+ let calls=0;await assert.rejects(providerGrant('movie','123',null,null,async()=>{calls++;return {ok:false,status:403}}));assert.equal(calls,1);
+});
