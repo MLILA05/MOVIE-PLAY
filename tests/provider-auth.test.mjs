@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import bcrypt from 'bcryptjs';
 import {adminCredentials} from '../lib/auth.mjs';
-import {providerCatalog,providerDetail,providerGrant,reelplexiSource,parseProviderId,providerEnabled} from '../lib/reelplexi.mjs';
+import {providerCatalog,providerDetail,providerGrant,reelplexiSource,parseProviderId,providerEnabled,providerKey} from '../lib/reelplexi.mjs';
 test('admin credentials normalize whitespace and quotes without accepting plaintext',async()=>{
  const password='Mock-admin-password!';const hash=await bcrypt.hash(password,4);
  const config=adminCredentials({ADMIN_EMAIL:' "Admin@Example.COM" ',ADMIN_PASSWORD_HASH:' "'+hash+'" '});
@@ -25,4 +25,12 @@ test('provider catalog, detail, exact matching and signed embed grants',async()=
  assert.equal(calls.at(-1)[1].method,'POST');
  assert.equal(await providerGrant('movie','123',null,null,async()=>response({embed_url:'https://untrusted.example/v1/embed/movie/123?token=mock'})),null);
  assert.equal(await providerGrant('movie','123',null,null,async()=>response({embed_url:'https://api.reelplexi.com/v1/embed/movie/123?key=mock-key'})),null);
+});
+
+test('normalizes copied provider headers and retries documented Bearer authentication',async()=>{
+ assert.equal(providerKey({REELPLEXI_API_KEY:' "Bearer mock-key" '}),'mock-key');
+ const headers=[];
+ const fetcher=async(url,options)=>{headers.push(options.headers);if(headers.length===1)return {ok:false,status:401}; return {ok:true,status:200,json:async()=>({data:[]})};};
+ await providerCatalog('movie',1,'',fetcher);
+ assert.equal(headers[0]['X-API-Key'],'mock-key');assert.equal(headers[1].Authorization,'Bearer mock-key');
 });

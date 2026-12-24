@@ -9,7 +9,7 @@ import {sourceKey,normalizeSource,approvedEmbed} from '../../../lib/validation.m
 export const runtime='nodejs';
 const json=(data,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(error,status)=>json({error},status);
-const safeError=e=>{if(['DATABASE_NOT_CONFIGURED','TMDB_NOT_CONFIGURED','TMDB_UNAVAILABLE'].includes(e.message))return fail(e.message,503);console.error('API failure:',e.name,e.code||'');return fail('SERVICE_UNAVAILABLE',503)};
+const safeError=e=>{if(e.message==='REELPLEXI_UNAVAILABLE'){console.warn('Reelplexi request:',e.code||e.name);return fail(e.code==='HTTP_401'?'PLAYBACK_PROVIDER_AUTH_FAILED':'PLAYBACK_PROVIDER_UNAVAILABLE',503);}if(['DATABASE_NOT_CONFIGURED','TMDB_NOT_CONFIGURED','TMDB_UNAVAILABLE'].includes(e.message))return fail(e.message,503);console.error('API failure:',e.name,e.code||'');return fail('SERVICE_UNAVAILABLE',503)};
 const validEmail=e=>typeof e==='string'&&e.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 function originOK(req){const origin=req.headers.get('origin');return !origin||origin===req.nextUrl.origin||origin===`https://${req.headers.get('host')}`;}
 async function current(req){return await userFor(req)}
@@ -26,7 +26,7 @@ export async function GET(req,ctx){try{const {path}=await ctx.params;const route
  try{const ip=(req.headers.get('x-real-ip')||req.headers.get('x-forwarded-for')?.split(',')[0]||'unknown').trim();
  if(!await limit('reelplexi:'+digest(ip),30))status='TRY_LATER';
  else if(providerId){const source=await providerGrant(type,providerId,season,episode);if(source)sources.push(source);}else{const detail=await tmdb(detailRoute(type,id,null),{language:'en-US'});if(!detail.adult){const source=await reelplexiSource(type,detail,season,episode);if(source)sources.push(source);}}
- }catch(e){status='PLAYBACK_PROVIDER_UNAVAILABLE';console.warn('Reelplexi resolver:',e.code||e.name);}
+ }catch(e){status=e.code==='HTTP_401'?'PLAYBACK_PROVIDER_AUTH_FAILED':'PLAYBACK_PROVIDER_UNAVAILABLE';console.warn('Reelplexi resolver:',e.code||e.name);}
  }
  return json({sources,status:sources.length?'READY':status});
  }
