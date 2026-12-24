@@ -25,3 +25,6 @@ Responsive catalogue, trending/popular, title search, filters, detail/episode pa
 
 ## Reelplexi trial
 Set REELPLEXI_API_KEY server-side. After confirming distribution rights for the enabled catalogue and audience, set REELPLEXI_RIGHTS_CONFIRMED=true. The resolver matches exact title and release year, rejects ambiguous matches, and requests temporary embed tokens. TV token parameters require live verification. The fixed official API origin prevents sending secrets to arbitrary hosts. No downloads or third-party English embed endpoints are enabled.
+
+### Available-to-watch catalogue
+The home and browse controls offer a Reelplexi catalogue alongside TMDB discovery. Reelplexi titles use an `rp:` ID namespace to avoid confusing provider IDs with TMDB IDs. Playback uses the official short-lived embed grant; no master API key or direct stream URL is returned. The provider catalogue and grants require the rights flag and an active website API key. Confirm the production origin is allowed in the provider dashboard. A TMDB title may still be unavailable if its exact provider match cannot be found.
