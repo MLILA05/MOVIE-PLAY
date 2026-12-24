@@ -22,3 +22,6 @@ TMDB supplies metadata, not full movies. Obtain the appropriate TMDB license and
 ## Scope
 
 Responsive catalogue, trending/popular, title search, filters, detail/episode pages, source selection, account login/register, watchlist, requests/reports, admin source management. Playback history/position integration, email verification/reset, featured banners, SEO title-specific pages, analytics and production end-to-end security verification remain future work. Browser embed playback depends on provider policies. API keys stay on the server. Use additional perimeter rate limiting and monitoring in production.
+
+## Reelplexi trial
+Set REELPLEXI_API_KEY server-side. After confirming distribution rights for the enabled catalogue and audience, set REELPLEXI_RIGHTS_CONFIRMED=true. The resolver matches exact title and release year, rejects ambiguous matches, and requests temporary embed tokens. TV token parameters require live verification. The fixed official API origin prevents sending secrets to arbitrary hosts. No downloads or third-party English embed endpoints are enabled.
